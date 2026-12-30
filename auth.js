@@ -30,6 +30,20 @@ b.innerHTML=`<div class="sbx"><div class="sbrand"><span class="vtm"></span>Virtu
 (view=='login'||view=='signup'?`<hr><button class="b ghost sbgo" data-guest="1">Continuer sans compte</button><p class="slinks">${link('legacy','Ouvrir un ancien profil de cet appareil')}</p><p class="sub">En créant un compte, vous acceptez les <button class="lnk" data-lgv="cgu">conditions</button> et la <button class="lnk" data-lgv="privacy">politique de confidentialité</button>. Le portefeuille reste enregistré sur cet appareil.</p>`:'')+'</div>'}
 drawAuth=function(){if(legacy)return old();if(['checking','done','reset','linkError'].includes(view)&&!AUTH.mode)return paint();if(AUTH.mode=='signup'||AUTH.mode=='login'){view=AUTH.mode;AUTH.mode=''}paint()};
 function cooldown(){clearInterval(timer);wait=60;timer=setInterval(()=>{wait--;document.querySelectorAll('.sbx [data-sb^="resend"]').forEach(r=>{r.disabled=wait>0;r.querySelector('.cd')&&(r.querySelector('.cd').textContent=wait>0?' ('+wait+' s)':'')});if(wait<=0)clearInterval(timer)},1000)}
+/* Réinitialisation et suppression */
+function ask(title,text,ok,word,run){const d=document.createElement('dialog');d.id='dlg';
+d.innerHTML=`<h2>${title}</h2><p>${text}</p>${word?`<label class="lbl">Saisissez ${word} pour confirmer</label><input autocomplete="off">`:''}<p class="serr" role="alert"></p><div><button class="b ghost" data-c>Annuler</button><button class="b sell" data-k ${word?'disabled':''}>${ok}</button></div>`;
+document.body.append(d);const k=d.querySelector('[data-k]'),i=d.querySelector('input');if(i)i.oninput=()=>k.disabled=i.value.trim()!==word;
+d.querySelector('[data-c]').onclick=()=>d.close();d.onclose=()=>d.remove();
+k.onclick=async()=>{k.disabled=true;try{await run();d.close()}catch(e){d.querySelector('.serr').textContent='Échec : rien n’a été confirmé. '+(e.message||'');k.disabled=false}};d.showModal()}
+async function resetProgress(){if(isSb()){const{error}=await sb.rpc('reset_progress');if(error)throw error}
+const o=S,n=newS();for(const key of ['set','fav','photo','username','lists','ui','draw'])if(o[key]!==undefined)n[key]=o[key];S=n;save();OBS=0;OB.ok=false;drawOb();render()}
+async function deleteAccount(){const{error}=await sb.functions.invoke('delete-account',{body:{confirm:'SUPPRIMER'}});if(error)throw error;
+const key=SKEY();await sb.auth.signOut({scope:'local'});try{localStorage.removeItem(key);localStorage.removeItem('vtcur');sessionStorage.clear()}catch(e){}location.hash='';location.reload()}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-reset]'),x=e.target.closest('[data-delacc]');if(!r&&!x)return;e.stopPropagation();
+if(r)ask('Réinitialiser la progression ?','Le portefeuille, les ordres et l’historique seront effacés. Cette action est définitive.','Réinitialiser','',resetProgress);
+else if(isSb())ask('Supprimer votre compte ?','Votre compte en ligne, votre photo, vos VirtualTokens et vos données de cet appareil seront supprimés. C’est irréversible.','Supprimer définitivement','SUPPRIMER',deleteAccount)},true);
+
 /* Session et profil */
 const limited=e=>e.status==429||/rate_limit/.test(e.code||'');
 async function needConfirm(){await sb.auth.signOut({scope:'local'});view='sent';note='Votre adresse n’est pas encore confirmée.';msg='';paint()}
@@ -84,5 +98,7 @@ if(sessionStorage.getItem('vt_oauth'))return enterUser(u.data.user);
 if(!u.data.user.email_confirmed_at)return needConfirm();
 sessionStorage.setItem('vt_oauth','1');done='signup';view='done';return paint()}
 if(isSb()&&session?.user.id!=CURR.slice(3)){localStorage.removeItem('vtcur');return location.reload()}
+// compte supprimé ou session révoquée ailleurs : le serveur fait foi
+if(isSb()){const c=await sb.auth.getUser();if([401,403,404].includes(c.error?.status)){await sb.auth.signOut({scope:'local'});localStorage.removeItem('vtcur');return location.reload()}}
 if(!CURR&&session){if(sessionStorage.getItem('vt_oauth'))enterUser(session.user);else sb.auth.signOut({scope:'local'})}})();
 })();
