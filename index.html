@@ -172,6 +172,12 @@ html[data-th=oled]{--bg:#000;--pan:color-mix(in srgb,var(--ac) 8%,#0a0a0b);--pan
 .tr-card button{margin-right:8px}.tr-bar{height:3px;background:var(--ac);border-radius:2px;margin-bottom:10px;transition:width .5s}
 .tr-card.in>*,.tr-card.in li{animation:up .45s both}.tr-card.in p{animation-delay:.08s}.tr-card.in li:nth-child(1){animation-delay:.2s}.tr-card.in li:nth-child(2){animation-delay:.32s}.tr-card.in li:nth-child(3){animation-delay:.44s}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
+.sheet:not(.big){max-width:780px}
+.ann{position:absolute;pointer-events:none;fill:none;stroke:var(--ac);stroke-width:2.5}.ann.act{pointer-events:auto;touch-action:none;cursor:crosshair}.ann *{vector-effect:non-scaling-stroke}.ann text{fill:var(--tx);stroke:none;font-size:18px}
+.sub-t a{text-decoration:none}.wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.wg>*{margin:0;min-width:0}.wg>.stats,.wg>.kpi,.wg>.w-curve{grid-column:1/-1}
+.troph{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.medal{width:40px;height:40px;display:block;margin-bottom:8px;fill:none;stroke:var(--mu);stroke-width:1.5;opacity:.45}.medal.on{stroke:var(--ac);opacity:1}
+.hidebal main :is(.stats .big,.kpi b,.kv b,.lg b,.eq .dep,td){filter:blur(7px)}
+@media(max-width:820px){nav{grid-template-columns:repeat(6,1fr)}.wg{grid-template-columns:minmax(0,1fr)}.wg>*{grid-column:1/-1}}
 </style></head><body>
 <div class="app"><nav id="nav"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="ob"></div><div id="toast"></div>
@@ -450,7 +456,8 @@ render();await fx();if(!CURR)drawAuth();else enter();
 refreshC().then(()=>render());refreshS();
 setInterval(()=>{refreshC();refreshS()},6e4);setInterval(fx,6e5);setInterval(tick,1e4)}
 boot();
-</script><script>
+</script><script src="plus.js"></script>
+<script>
 (()=>{const K='vt_tour2',Q=x=>document.querySelector(x),seen=()=>{try{return localStorage.getItem(K)}catch(e){return 0}};
 const D='dashboard',ST=[
 [D,'.stats>div:first-child','Votre valeur totale','C’est tout ce que vous possédez dans le simulateur : l’argent encore disponible plus la valeur actuelle de vos actifs. Elle bouge avec les cours réels.',['Argent virtuel','Cours réels']],
@@ -461,8 +468,8 @@ const D='dashboard',ST=[
 [D,'.two .card:nth-child(2)','La répartition','Le cercle montre où se trouve votre argent. Répartir sur plusieurs actifs évite de tout faire dépendre d’un seul cours.',['Diversification']],
 ['marches','#nav a[href="#marches"]','Les marchés','Parcourez les cryptos et les actions. Touchez un actif pour voir son graphique, puis choisissez d’acheter ou de vendre.',['Acheter','Vendre','Favoris']],
 ['portefeuille','#nav a[href="#portefeuille"]','Le portefeuille','Retrouvez chaque actif détenu, sa quantité, son prix moyen d’achat et ce qu’il vous rapporte en ce moment.',['Prix moyen','Gain latent']],
-['historique','#nav a[href="#historique"]','L’historique','Tous vos ordres passés, avec leur date, leur prix et leurs frais. Utile pour comprendre ce qui a marché.',['Filtres','Export']],
-['academy','#nav a[href="#academy"]','L’Academy','Des leçons courtes et des quiz pour comprendre les bases avant de prendre des risques, même virtuels.',['Leçons','Quiz']],
+['historique','[data-tab="historique"]','L’historique','Tous vos ordres passés, avec leur date, leur prix et leurs frais. Utile pour comprendre ce qui a marché.',['Filtres','Export']],
+['academy','[data-tab="academy"]','L’Academy','Des leçons courtes et des quiz pour comprendre les bases avant de prendre des risques, même virtuels.',['Leçons','Quiz']],
 ['profil','#nav a[href="#profil"]','Votre profil','Ajoutez une photo, choisissez la devise, le thème et la couleur d’accent. Vous pouvez relancer cette visite en bas de page.',['Photo','Couleurs','Thème']]];
 let i=-1,box,t,at=[innerWidth/2,innerHeight+60];
 const target=()=>{let a=Q(ST[i][1]);if(!a||!a.getClientRects().length)a=Q('#more')||Q('main');return a};
