@@ -178,6 +178,15 @@ html[data-th=oled]{--bg:#000;--pan:color-mix(in srgb,var(--ac) 8%,#0a0a0b);--pan
 .troph{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.medal{width:40px;height:40px;display:block;margin-bottom:8px;fill:none;stroke:var(--mu);stroke-width:1.5;opacity:.45}.medal.on{stroke:var(--ac);opacity:1}
 .hidebal main :is(.stats .big,.kpi b,.kv b,.lg b,.eq .dep,td){filter:blur(7px)}
 @media(max-width:820px){nav{grid-template-columns:repeat(6,1fr)}.wg{grid-template-columns:minmax(0,1fr)}.wg>*{grid-column:1/-1}}
+
+:root{--bg:#101113;--pan:#18191c;--pan2:#222327;--line:color-mix(in srgb,var(--ac) 30%,#2c2e33)}
+html[data-th=light]{--bg:#f5f5f6;--pan:#fff;--pan2:#eeeef0;--line:color-mix(in srgb,var(--ac) 30%,#e0e1e4)}
+html[data-th=oled]{--bg:#000;--pan:#0b0b0c;--pan2:#171719}
+.stats,.card{border:1px solid var(--line)}nav a.on{box-shadow:inset 0 0 0 1px var(--ac)}
+.chip.on,.tabs.t3 button.on{background:transparent;color:var(--tx);box-shadow:inset 0 0 0 1px var(--ac)}
+.dot{border:1px solid var(--mu)}.dot.on{outline:1px solid var(--tx);outline-offset:2px}
+#crop{background:var(--pan);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(320px,calc(100% - 32px))}#crop::backdrop{background:#000a}
+#crop canvas{display:block;width:240px;height:240px;margin:0 auto 12px;border-radius:50%;cursor:grab;touch-action:none;border:1px solid var(--line)}#crop input{width:100%}#crop div{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 </style></head><body>
 <div class="app"><nav id="nav"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="ob"></div><div id="toast"></div>
@@ -348,9 +357,9 @@ if(d.ns){if(OBS==1&&!(OB.budget>0))return toast('Entrez un capital supérieur à
 if(d.ps){OBS=Math.max(0,OBS-1);return drawOb()}
 if(d.lgv)return showLegal(d.lgv);
 if(d.lgc){const e=$('#lgv');if(e)e.remove();return}
-if(d.guest)return start('guest','');
+if(d.guest){try{const g=localStorage.getItem('vt2:guest');if(g)localStorage.setItem('vt2:guest-prev',g);localStorage.removeItem('vt2:guest')}catch(e){}return start('guest','')}
 if(d.soon)return toast(d.soon+' : connexion indisponible sans serveur. Créez un compte local ou continuez sans compte.','err');
-if(d.logout){CURR='';try{localStorage.removeItem('vtcur')}catch(e){}S=newS();apply();AUTH.mode='login';drawAuth();render();return}
+if(d.logout){CURR='';try{localStorage.removeItem('vtcur');sessionStorage.clear()}catch(e){}location.hash='';location.reload();return}
 if(d.bud){OB.budget=+d.bud;return drawOb()}
 if(d.mon){OB.mon=+d.mon;return drawOb()}
 if(d.go){if(!OB.ok){toast('Cochez la case pour continuer','err');return}S.base=S.set.cur;const b=Math.max(1,OB.budget||10000)/FX();Object.assign(S,{inv:b,inv0:b,cash:b,ob:1,lm:ym(),eq:[[Date.now(),b]],day:{d:new Date().toDateString(),v:b}});S.set.monthly=(OB.mon||0)/FX();save();$('#ob').className='';render();toast('Bienvenue'+(S.set.name?' '+S.set.name:'')+' !','ok');OBS=0;if(!PROXY&&!KEY()&&!S.tut){S.tut=1;save();drawKey()}return}
@@ -389,8 +398,20 @@ const k=KEY();if(k||PROXY)try{for(const r of(await fsrch(q)).result.filter(r=>r.
 if($('#ml'))$('#ml').innerHTML=mlist(LF)}
 async function fx(){try{const r=(await jget(CG+'/exchange_rates')).rates,u=r.usd.value;FXR={usd:1,eur:r.eur.value/u,gbp:r.gbp.value/u};fxOk=1}catch(e){fxOk=0}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-acc]');if(g){CURR='';try{localStorage.removeItem('vtcur')}catch(x){}S=newS();apply();AUTH.mode=g.dataset.acc;drawAuth();render()}if(e.target.closest('[data-nophoto]')){delete S.photo;save();render()}});
-document.addEventListener('change',async e=>{if(e.target.id!='photo')return;const f=e.target.files[0];if(!f)return;try{if(f.size>8e6)throw 0;const b=await createImageBitmap(f),m=Math.min(b.width,b.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,192,192);S.photo=c.toDataURL('image/jpeg',.85);save();render()}catch(x){alert('Image illisible ou trop lourde (8 Mo maximum).')}});
-const apply=()=>{const r=document.documentElement,t=S.set;r.dataset.th=t.theme;r.dataset.dn=t.dens;r.style.setProperty('--ac',t.acc)};
+addEventListener('storage',e=>{if(e.key=='vtcur')location.reload()});
+function cropPhoto(img){const d=document.createElement('dialog');d.id='crop';
+d.innerHTML='<h2>Recadrer la photo</h2><canvas width="480" height="480" tabindex="0" aria-label="Glissez ou utilisez les flèches pour déplacer"></canvas><label class="lbl" for="zm">Zoom</label><input id="zm" type="range" min="1" max="4" step="0.01" value="1"><div><button class="b ghost" data-c>Annuler</button><button class="b buy" data-ok2>Confirmer</button></div>';
+document.body.append(d);const c=d.querySelector('canvas'),g=c.getContext('2d'),base=480/Math.min(img.width,img.height);let z=1,x=0,y=0,last=null;
+const draw=()=>{const w=img.width*base*z,h=img.height*base*z,mx=(w-480)/2,my=(h-480)/2;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));g.drawImage(img,240-w/2+x,240-h/2+y,w,h)};
+d.querySelector('#zm').oninput=e=>{const n=+e.target.value;x*=n/z;y*=n/z;z=n;draw()};
+c.onpointerdown=e=>{last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=c.onpointercancel=()=>last=null;
+c.onpointermove=e=>{if(!last)return;x+=(e.clientX-last[0])*2;y+=(e.clientY-last[1])*2;last=[e.clientX,e.clientY];draw()};
+c.onkeydown=e=>{const m={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(m){e.preventDefault();x+=m[0];y+=m[1];draw()}};
+d.querySelector('[data-c]').onclick=()=>d.close();
+d.querySelector('[data-ok2]').onclick=()=>{const o=document.createElement('canvas');o.width=o.height=256;o.getContext('2d').drawImage(c,0,0,256,256);const old=S.photo;S.photo=o.toDataURL('image/jpeg',.88);try{localStorage.setItem(SKEY(),JSON.stringify(S))}catch(e){S.photo=old;alert('Stockage plein : photo non enregistrée.')}d.close();save();render()};
+d.onclose=()=>d.remove();d.showModal();draw()}
+document.addEventListener('change',async e=>{const i=e.target;if(i.id!='photo')return;const f=i.files[0];i.value='';if(!f)return;try{if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>8e6)throw 0;cropPhoto(await createImageBitmap(f))}catch(x){alert('Format non accepté ou image trop lourde (PNG, JPEG ou WebP, 8 Mo maximum).')}});
+const apply=()=>{const r=document.documentElement,t=S.set;r.dataset.th=t.theme;r.dataset.dn=t.dens;r.style.setProperty('--ac',t.acc=='#000000'&&t.theme!='light'?'#8b8e96':t.acc=='#ffffff'&&t.theme=='light'?'#696c74':t.acc)};
 const chips=(k,arr,cur)=>arr.map(([v,t])=>`<button class="chip ${cur==v?'on':''}" data-p="${k}|${v}">${t}</button>`).join('');
 const ch2=(a,arr,cur)=>arr.map(v=>`<button class="chip ${cur==v?'on':''}" data-${a}="${v}">${v.toLocaleString('fr-FR')}</button>`).join('');
 let AUTH={mode:'signup',err:''};
@@ -403,7 +424,7 @@ const avatar=sz=>{sz=sz||36;if(/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test
 const fName=()=>`<label class="lbl">Prénom ou pseudo</label><input id="pn" value="${esc(S.set.name)}" placeholder="Votre prénom" maxlength="20" autocomplete="given-name">`;
 const fAv=()=>`<label class="lbl">Couleur de l’avatar</label><div class="avs">${AVG.map((g,i)=>{const c=g.split(',');return`<button class="avb ${+S.set.av==i?'on':''}" data-p="av|${i}" style="background:${c[0]}" aria-label="Avatar ${i+1}"></button>`}).join('')}</div>`;
 const fCur=()=>`<label class="lbl">Devise</label><div class="chips">${chips('cur',[['EUR','€ Euro'],['USD','$ Dollar'],['GBP','£ Livre']],S.set.cur)}</div>`;
-const fAcc=()=>`<label class="lbl">Couleur d’accent</label><div class="chips">${['#5b8cff','#22c58b','#f5b73d','#c06bff','#ff7a59','#2ec4d6'].map(c=>`<button class="dot ${S.set.acc==c?'on':''}" style="background:${c}" data-p="acc|${c}" aria-label="${c}"></button>`).join('')}</div>`;
+const fAcc=()=>`<label class="lbl">Couleur d’accent</label><div class="chips">${['#5b8cff','#22c58b','#f5b73d','#c06bff','#ff7a59','#2ec4d6','#ffffff','#000000'].map(c=>`<button class="dot ${S.set.acc==c?'on':''}" style="background:${c}" data-p="acc|${c}" aria-label="${c}"></button>`).join('')}</div>`;
 const fTheme=()=>`<label class="lbl">Thème</label><div class="thms">${[['night','Nuit','#111214','#232428'],['oled','Noir','#000000','#15151a'],['light','Clair','#f3f5fa','#ffffff']].map(([k,n,a,b])=>`<button class="thm ${S.set.theme==k?'on':''}" data-p="theme|${k}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i></span><b>${n}</b></button>`).join('')}</div>`;
 const fDens=()=>`<label class="lbl">Affichage</label><div class="chips">${chips('dens',[['cozy','Aéré'],['compact','Compact']],S.set.dens)}</div>`;
 function prefs(){return`<div class="pv" id="pvav">${avatar(72)}</div>`+fName()+fAv()+fCur()+fAcc()+fTheme()+fDens()}

@@ -18,7 +18,7 @@ pages.listes=()=>{const L=S.lists||[];return head('Mes listes','Suivez des crypt
 
 /* Paramètres */
 let sec=0;const SEC=['Mon profil','Sécurité','Apparence','Notifications','Trading','Données','Aide'];
-const oP=pages.profil;pages.profil=()=>{const d=document.createElement('template');d.innerHTML=oP();const cards=[...d.content.querySelectorAll(':scope>.card')];
+const oP=pages.profil;pages.profil=()=>{const d=document.createElement('template');d.innerHTML=oP();const cards=[...d.content.children].filter(c=>c.classList.contains('card'));
 const photo=cards.find(c=>c.querySelector('#photo')),pref=cards.find(c=>c.querySelector('#pvav')),rest=cards.filter(c=>c!=photo&&c!=pref);
 let month='';if(pref){const l=[...pref.querySelectorAll('.lbl')].find(x=>x.textContent.startsWith('Versement'));if(l)month=l.outerHTML+l.nextElementSibling.outerHTML}
 const card=h=>`<div class="card">${h}</div>`,guest=!CURR||CURR=='guest',since=S.eq[0]&&S.eq[0][0]>1e9?new Date(S.eq[0][0]).toLocaleDateString('fr-FR'):'aujourd’hui';
