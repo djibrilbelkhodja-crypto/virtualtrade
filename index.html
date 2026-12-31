@@ -189,6 +189,11 @@ html[data-th=oled]{--bg:#000;--pan:#0b0b0c;--pan2:#171719}
 #crop canvas{display:block;width:240px;height:240px;margin:0 auto 12px;border-radius:50%;cursor:grab;touch-action:none;border:1px solid var(--line)}#crop input{width:100%}#crop div{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .sbx{max-width:400px;margin:0 auto;padding:48px 20px}.sbrand{display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:32px}.sbx h2{font-size:24px;margin-bottom:8px}.sbx .lbl{display:block;margin:16px 0 6px}.sbx input{width:100%}.sbx input:valid:not(:placeholder-shown):focus{border-color:var(--ac)}.sbgo{display:block;width:100%;margin-top:10px}.serr{color:var(--dn);min-height:20px;margin:8px 0 0}.slinks{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:16px}.sbx hr{border:0;border-top:1px solid var(--line);margin:24px 0 8px}
 #dlg input{width:100%}#dlg div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+#tr.demo{background:#000b}#demo{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(440px,calc(100% - 24px));max-height:calc(100vh - 290px);overflow:auto;margin:0;padding:14px}
+#demo .row2{width:100%;display:flex;justify-content:space-between;margin:8px 0;background:none;color:var(--tx);border:0;padding:6px 0;font:inherit}#demo>svg{width:100%;height:70px}#demo polyline{fill:none;stroke:var(--up);stroke-width:2;vector-effect:non-scaling-stroke}#demo i{font-style:normal}
+.d-act{display:flex;gap:8px}.d-act .b{flex:1}#demo button:disabled{opacity:.35}#demo input{width:100%}#d-csell{width:100%;margin-bottom:8px}
+.d-done{text-align:center;animation:up .6s both}.d-done svg{width:44px;height:44px;fill:none;stroke:var(--up);stroke-width:2;stroke-dasharray:30;animation:draw .8s both}@keyframes draw{from{stroke-dashoffset:30}}
+#demo~.tr-card,.demo .tr-card{max-height:250px;overflow:auto}.demo .tr-ring{box-shadow:none;pointer-events:none}.demo .tr-plane{pointer-events:none}
 </style></head><body>
 <div class="app"><nav id="nav"></nav><main id="main"></main></div>
 <div id="modal"></div><div id="ob"></div><div id="toast"></div>
@@ -482,39 +487,6 @@ boot();
 </script><script src="plus.js"></script>
 <script src="supabase.js"></script>
 <script src="auth.js"></script>
-<script>
-(()=>{const K='vt_tour2',Q=x=>document.querySelector(x),seen=()=>{try{return localStorage.getItem(K)}catch(e){return 0}};
-const D='dashboard',ST=[
-[D,'.stats>div:first-child','Votre valeur totale','C’est tout ce que vous possédez dans le simulateur : l’argent encore disponible plus la valeur actuelle de vos actifs. Elle bouge avec les cours réels.',['Argent virtuel','Cours réels']],
-[D,'.stats>div:nth-child(2)','Votre budget disponible','La somme que vous pouvez encore investir. Chaque achat la diminue, frais compris, et chaque vente la fait remonter.',['Frais de 0,1 %','Aucun argent réel']],
-[D,'.stats>div:nth-child(3)','Vos gains et vos pertes','L’écart entre votre valeur totale et le capital que vous avez apporté. En vert vous gagnez, en rouge vous perdez.',['Vert : gain','Rouge : perte']],
-[D,'.kpi','Vos repères rapides','Le nombre de positions ouvertes, votre taux de ventes gagnantes, les frais déjà payés et les ordres qui attendent leur prix.',['Positions','Réussite','Frais']],
-[D,'.two .card','Votre courbe de capital','Elle retrace l’évolution de votre portefeuille. La ligne en pointillés marque le capital apporté, et les triangles vos achats et ventes.',['▲ Achat','▼ Vente']],
-[D,'.two .card:nth-child(2)','La répartition','Le cercle montre où se trouve votre argent. Répartir sur plusieurs actifs évite de tout faire dépendre d’un seul cours.',['Diversification']],
-['marches','#nav a[href="#marches"]','Les marchés','Parcourez les cryptos et les actions. Touchez un actif pour voir son graphique, puis choisissez d’acheter ou de vendre.',['Acheter','Vendre','Favoris']],
-['portefeuille','#nav a[href="#portefeuille"]','Le portefeuille','Retrouvez chaque actif détenu, sa quantité, son prix moyen d’achat et ce qu’il vous rapporte en ce moment.',['Prix moyen','Gain latent']],
-['historique','[data-tab="historique"]','L’historique','Tous vos ordres passés, avec leur date, leur prix et leurs frais. Utile pour comprendre ce qui a marché.',['Filtres','Export']],
-['academy','[data-tab="academy"]','L’Academy','Des leçons courtes et des quiz pour comprendre les bases avant de prendre des risques, même virtuels.',['Leçons','Quiz']],
-['profil','#nav a[href="#profil"]','Votre profil','Ajoutez une photo, choisissez la devise, le thème et la couleur d’accent. Vous pouvez relancer cette visite en bas de page.',['Photo','Couleurs','Thème']]];
-let i=-1,box,t,at=[innerWidth/2,innerHeight+60];
-const target=()=>{let a=Q(ST[i][1]);if(!a||!a.getClientRects().length)a=Q('#more')||Q('main');return a};
-function place(){const b=target().getBoundingClientRect();box.children[0].style.cssText=`left:${b.left-4}px;top:${b.top-4}px;width:${b.width+8}px;height:${b.height+8}px`;return b}
-function go(n){if(n>=ST.length)return end();i=n;const s=ST[i];if(location.hash!='#'+s[0])location.hash=s[0];
-setTimeout(()=>{if(!box)return;const a=target();if(!a.closest('nav'))a.scrollIntoView({block:'center',behavior:'instant'});else scrollTo(0,0);
-const [ring,pl,c]=box.children,b=place(),low=b.top+b.height/2>innerHeight/2;
-const to=[Math.max(4,Math.min(innerWidth-44,b.right-24)),Math.max(4,low?b.top-34:b.bottom-6)],ang=Math.atan2(to[1]-at[1],to[0]-at[0])*57.3;
-const k=(p,r,z)=>({transform:`translate(${p[0]}px,${p[1]}px) rotate(${r}deg) scale(${z})`});
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)pl.animate([k(at,ang,1),k([(at[0]+to[0])/2,Math.max(10,Math.min(at[1],to[1])-90)],ang,1.35),k(to,low?60:-60,1)],{duration:850,easing:'cubic-bezier(.45,0,.2,1)'});
-pl.style.transform=k(to,low?60:-60,1).transform;at=to;
-c.innerHTML=`<div class="tr-bar" style="width:${(i+1)/ST.length*100}%"></div><small>${i+1} sur ${ST.length}</small><h2>${s[2]}</h2><p>${s[3]}</p><ul>${s[4].map(x=>'<li>'+x+'</li>').join('')}</ul><button class="b ghost" data-s>Passer</button>${i?'<button class="b ghost" data-b>Retour</button>':''}<button class="b buy" data-n>${i==ST.length-1?'Terminer':'Suivant'}</button>`;
-c.style.top=low?'12px':'auto';c.style.bottom=low?'auto':(innerWidth<=820?'84px':'24px');
-for(const e of[ring,c]){e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}},120)}
-function end(){clearInterval(t);box.remove();box=null;try{localStorage.setItem(K,'1')}catch(e){}location.hash=D;scrollTo(0,0)}
-function start(){if(box)return;box=document.createElement('div');box.id='tr';
-box.innerHTML='<div class="tr-ring"></div><svg class="tr-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3l21 9-21 9 4-9zM6 12h17"/></svg><div class="tr-card" role="dialog" aria-label="Visite guidée"></div>';
-document.body.append(box);box.onclick=e=>{const b=e.target.closest('button');if(!b)return;'s'in b.dataset?end():go('b'in b.dataset?i-1:i+1)};location.hash=D;go(0);t=setInterval(()=>i>=0&&place(),500)}
-addEventListener('keydown',e=>{if(box&&e.key=='Escape')end()});
-document.addEventListener('click',e=>{if(e.target.closest('[data-tour]'))start()});
-const w=setInterval(()=>{if(seen())return clearInterval(w);const m=Q('main');if(!m||!Q('#nav a'))return;const e=document.elementFromPoint(innerWidth/2,innerHeight/2);if(e&&m.contains(e)){clearInterval(w);start()}},900)})();
-</script>
+<script src="tour.js"></script>
+
 </body></html>

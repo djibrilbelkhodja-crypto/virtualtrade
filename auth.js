@@ -4,6 +4,7 @@ const SITE='https://djibrilbelkhodja-crypto.github.io/virtualtrade/';
 const hp=new URLSearchParams(location.hash.slice(1)),qp=new URLSearchParams(location.search),get=k=>hp.get(k)||qp.get(k);
 const linkErr=get('error_code')||get('error'),linkType=get('type'),fromMail=!!(get('access_token')||get('code'));
 const sb=supabase.createClient(URL_,KEY_,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true}}),old=drawAuth,isSb=()=>String(CURR).startsWith('sb:');
+window.vtSb=sb;
 let view='login',mail='',legacy=false,providers=[],wait=0,timer,msg='',pw='';
 const back=()=>location.origin+location.pathname;
 const FR={invalid_credentials:'E-mail ou mot de passe incorrect.',email_not_confirmed:'Adresse non confirmée : demandez un nouveau code.',otp_expired:'Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.',access_denied:'Ce lien n’est plus valide. Demandez-en un nouveau.',over_request_rate_limit:'Trop de tentatives. Patientez quelques minutes.',weak_password:'Mot de passe trop faible.',user_already_exists:'Un compte existe déjà avec cette adresse.',over_email_send_rate_limit:'Trop d’e-mails envoyés. Réessayez dans quelques minutes.',same_password:'Choisissez un mot de passe différent.'};
