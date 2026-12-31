@@ -76,37 +76,40 @@ const light=Math.abs(n[0]*.25+n[1]*.8-n[2]*.55)/(Math.hypot(...n)||1),c=Math.rou
 g.fillStyle=g.strokeStyle=`rgb(${c-8},${c},${Math.min(255,c+12)})`;g.beginPath();p.map(pr).forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.closePath();g.fill();g.lineWidth=.8;g.stroke();g.shadowBlur=0});
 g.restore();return pr(rot(V.T))}
 
-function series(n){let p=.5;const next=()=>{const o=p;p=Math.max(.1,Math.min(.9,o+(Math.random()-.5)*.24+(.5-o)*.09));return[o,p,Math.max(o,p)+Math.random()*.07,Math.min(o,p)-Math.random()*.07]};return{k:Array.from({length:n},next),next,off:0}}
-/* les bougies défilent vers la droite : l'avion avance donc vers la gauche */
-function candles(g,s,W,H,step,body,top,height,alpha){const Y=v=>H*(top+(1-v)*height);s.k.forEach(([o,c,hi,lo],i)=>{const x=(i-1)*step+s.off;if(x>W+step||x<-step)return;
-g.globalAlpha=alpha;g.fillStyle=g.strokeStyle=c>=o?'#35d095':'#ff5d73';g.lineWidth=Math.max(1,body*.14);g.beginPath();g.moveTo(x+body/2,Y(hi));g.lineTo(x+body/2,Y(lo));g.stroke();g.fillRect(x,Y(Math.max(o,c)),body,Math.max(2,Math.abs(Y(o)-Y(c))))});g.globalAlpha=1}
-function move(s,d,step){s.off+=d;while(s.off>=step){s.off-=step;s.k.unshift(s.next());s.k.pop()}}
+/* bougies repérées par leur position dans le « monde » : elles défilent vers la gauche, l'avion avance vers la droite */
+function series(){let p=.5;const k=[];return j=>{while(k.length<=j){const o=p;p=Math.max(.1,Math.min(.9,o+(Math.random()-.5)*.24+(.5-o)*.09));k.push([o,p,Math.max(o,p)+Math.random()*.07,Math.min(o,p)-Math.random()*.07])}return k[j]}}
+function candles(g,at,trav,W,H,step,body,top,height,alpha){const Y=v=>H*(top+(1-v)*height);for(let j=Math.max(0,Math.floor(trav/step)-1);j*step-trav<W+step;j++){const[o,c,hi,lo]=at(j),x=j*step-trav;
+g.globalAlpha=alpha;g.fillStyle=g.strokeStyle=c>=o?'#35d095':'#ff5d73';g.lineWidth=Math.max(1,body*.14);g.beginPath();g.moveTo(x+body/2,Y(hi));g.lineTo(x+body/2,Y(lo));g.stroke();g.fillRect(x,Y(Math.max(o,c)),body,Math.max(2,Math.abs(Y(o)-Y(c))))}g.globalAlpha=1}
 
 function scene(welcome){const el=document.createElement(welcome?'div':'aside');el.className='viz';el.setAttribute('aria-hidden','true');
 el.innerHTML='<canvas></canvas>'+(welcome?'':'<div class="vt"><small>MARKET MOVEMENT</small><b>Apprenez le marché, sans risque.</b><span>SIMULATION · données fictives décoratives</span></div>');
 const c=el.querySelector('canvas'),g=c.getContext('2d'),far=document.createElement('canvas'),f=far.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)');
-const A=series(70),B=series(60),C=series(14),trail=[],dots=Array.from({length:28},()=>[Math.random(),Math.random(),Math.random()]);
-let W=0,H=0,last=0,t=0,started=false;
+const A=series(),B=series(),C=series(),trail=[],hits=[],dots=Array.from({length:28},()=>[Math.random(),Math.random(),Math.random()]);
+let W=0,H=0,last=0,t=0,started=false,ta=0,tb=0,tc=0,hop=-1,prevY=0;
 function draw(dt){const small=W<600,d=small?1:Math.min(devicePixelRatio||1,1.5);if(c.width!=Math.round(W*d)||c.height!=Math.round(H*d)){c.width=W*d;c.height=H*d;far.width=W/4;far.height=H/4}
 g.setTransform(d,0,0,d,0,0);const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b1224');bg.addColorStop(1,'#04060c');g.fillStyle=bg;g.fillRect(0,0,W,H);
-move(A,dt*22,22);move(B,dt*62,small?26:34);move(C,dt*170,small?120:190);
-/* arrière-plan dessiné en petit puis agrandi : flou peu coûteux */
-f.setTransform(.25,0,0,.25,0,0);f.clearRect(0,0,W,H);candles(f,A,W,H,22,11,.18,.55,1);g.globalAlpha=.3;g.drawImage(far,0,0,W,H);g.globalAlpha=1;
-candles(g,B,W,H,small?26:34,small?11:15,.24,.62,.62);
-for(const[x,y,z]of dots){g.globalAlpha=.1+z*.3;g.fillStyle='#8fe3ff';g.fillRect((x*W+t*(15+z*90))%W,y*H+Math.sin(t+z*9)*5,1+z*1.5,1+z*1.5)}g.globalAlpha=1;
-/* entrée en très gros plan, puis vol de croisière */
-const k=calm.matches?1:Math.min(1,t/(welcome?2:2.8)),e=1-Math.pow(1-k,3),base=Math.min(W*.13,H*.14,welcome?95:88);
-const tx=W*(welcome?.5:.55)+Math.sin(t*.37)*W*.012,ty=H*(welcome?.36:.52)+Math.sin(t*1.1)*H*.055+Math.sin(t*.53)*H*.045;
-const x=(welcome?W*1.15:W*.84)*(1-e)+tx*e,y=H*(welcome?.6:.62)*(1-e)+ty*e,size=base*(welcome?1.5-.5*e:2.9-1.9*e);
-const climb=Math.cos(t*1.1)*.16+Math.cos(t*.53)*.08,pitch=climb*e+.06,yaw=Math.PI+.42-.14*e+Math.sin(t*.45)*.12,roll=Math.sin(t*.8)*.26+(1-e)*.35;
-for(const p of trail)p[0]+=dt*190;
-g.save();const tail=plane(g,x,y,size,yaw,pitch,roll);g.restore();
-if(dt)trail.unshift([tail[0],tail[1]]);if(trail.length>26)trail.pop();
-g.lineCap='round';for(let i=1;i<trail.length;i++){g.strokeStyle=`rgba(96,205,255,${.5*(1-i/26)})`;g.lineWidth=Math.max(.5,size*.075*(1-i/26));g.beginPath();g.moveTo(...trail[i-1]);g.lineTo(...trail[i]);g.stroke()}
-plane(g,x,y,size,yaw,pitch,roll);
-/* premier plan : certaines bougies passent devant l'avion, en bas de la scène */
-candles(g,C,W,H,small?120:190,small?14:22,.62,.5,.5)}
-function loop(now){if(el.isConnected)started=true;else if(started&&welcome)return;requestAnimationFrame(loop);if(document.hidden||!el.offsetParent&&!welcome||now-last<(innerWidth<600?40:25))return;
+ta+=dt*22;tb+=dt*66;tc+=dt*170;
+const step=small?26:34,body=small?11:15,top=welcome?.22:.34,height=welcome?.4:.54;
+f.setTransform(.25,0,0,.25,0,0);f.clearRect(0,0,W,H);candles(f,A,ta,W,H,22,11,.18,.55,1);g.globalAlpha=.3;g.drawImage(far,0,0,W,H);g.globalAlpha=1;
+candles(g,B,tb,W,H,step,body,top,height,.8);
+for(const[x,y,z]of dots){g.globalAlpha=.1+z*.3;g.fillStyle='#8fe3ff';g.fillRect(((x*W-t*(15+z*90))%W+W)%W,y*H+Math.sin(t+z*9)*5,1+z*1.5,1+z*1.5)}g.globalAlpha=1;
+const k=calm.matches?1:Math.min(1,t/(welcome?2:2.8)),e=1-Math.pow(1-k,3),base=Math.min(W*.12,H*.13,welcome?90:80);
+const cx=W*(welcome?.5:.55),size=base*(welcome?1.5-.5*e:2.7-1.7*e);
+/* rebonds : un appui sur une bougie toutes les trois, avec un arc entre deux */
+const span=step*3,u=tb+cx-body/2,m=Math.max(0,Math.floor(u/span)),p=(u/span)-m,peak=n=>H*(top+(1-B(n*3)[2])*height);
+const ground=peak(m)+(peak(m+1)-peak(m))*p,cy=ground-4*p*(1-p)*H*.11-base*.34;
+if(m!=hop){if(hop>=0&&dt)hits.push({w:m*span+body/2,y:peak(m),a:1});hop=m}
+for(let i=hits.length-1;i>=0;i--){const q=hits[i];q.a-=dt*2.2;if(q.a<=0){hits.splice(i,1);continue}g.strokeStyle=`rgba(143,227,255,${q.a})`;g.lineWidth=2;g.beginPath();g.ellipse(q.w-tb,q.y,(1-q.a)*base*.9+6,(1-q.a)*base*.25+2,0,0,7);g.stroke()}
+const x=(welcome?-W*.15:W*.45)*(1-e)+cx*e,y=H*(welcome?.6:.62)*(1-e)+cy*e;
+const climb=dt?Math.max(-.45,Math.min(.45,-(y-prevY)/(dt*66)*.55)):0;prevY=y;
+const squash=Math.max(0,1-Math.min(p,1-p)*9),pitch=climb*e+.04,yaw=-.42+.14*e+Math.sin(t*.45)*.1,roll=Math.sin(t*.8)*.16+(1-e)*.35;
+for(const q of trail)q[0]-=dt*190;
+const tail=plane(g,x,y+squash*base*.08*e,size,yaw,pitch,roll);
+if(dt)trail.unshift([tail[0],tail[1]]);if(trail.length>24)trail.pop();
+g.lineCap='round';for(let i=1;i<trail.length;i++){g.strokeStyle=`rgba(96,205,255,${.5*(1-i/24)})`;g.lineWidth=Math.max(.5,size*.075*(1-i/24));g.beginPath();g.moveTo(...trail[i-1]);g.lineTo(...trail[i]);g.stroke()}
+plane(g,x,y+squash*base*.08*e,size,yaw,pitch,roll);
+candles(g,C,tc,W,H,small?120:190,small?14:22,.7,.42,.4)}
+function loop(now){if(el.isConnected)started=true;else if(started&&welcome)return;requestAnimationFrame(loop);if(document.hidden||!el.offsetParent&&!welcome||now-last<(innerWidth<600?33:25))return;
 const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;const resized=w!=W||h!=H;W=w;H=h;
 if(calm.matches){if(resized){t=3;draw(0)}return}t+=dt;draw(dt)}
 requestAnimationFrame(loop);return el}
