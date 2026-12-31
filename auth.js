@@ -17,7 +17,7 @@ const pass=(l,a)=>field('sp',l,'password',a,pw)+link('eye','Afficher ou masquer'
 const resend=k=>`<button class="b ghost sbgo" data-sb="${k}" ${wait>0?'disabled':''}>Renvoyer le lien<span class="cd">${wait>0?' ('+wait+' s)':''}</span></button>`;
 let h='';
 if(view=='login')h=field('se','Adresse e-mail','email','email',mail)+pass('Mot de passe','current-password');
-if(view=='signup')h=field('sn','Prénom ou pseudo','text','nickname')+field('se','Adresse e-mail','email','email',mail)+pass('Mot de passe (8 caractères minimum)','new-password');
+if(view=='signup')h=field('sn','Prénom ou pseudo','text','nickname',nick)+field('se','Adresse e-mail','email','email',mail)+pass('Mot de passe (8 caractères minimum)','new-password');
 if(view=='forgot')h=field('se','Adresse e-mail','email','email',mail);
 if(view=='reset')h=`<p class="sub">Choisissez un nouveau mot de passe.</p>`+pass('Nouveau mot de passe (8 caractères minimum)','new-password');
 if(view=='sent')h=`<p>${esc(note)}</p><p class="sub">Cliquez sur le lien reçu à ${esc(mail)}. Pensez à vérifier les courriers indésirables.</p>`+resend('resend');
@@ -28,7 +28,20 @@ const go={login:'Se connecter',signup:'Créer mon compte',forgot:'Recevoir un li
 b.innerHTML=`<div class="sbx"><div class="sbrand"><span class="vtm"></span>VirtualTrade</div><h2>${T}</h2>${h}<p class="serr" role="alert">${esc(msg)}</p>${go?`<button class="b buy sbgo" data-sb="go">${go}</button>`:''}`+
 (view=='login'||view=='signup'?providers.map(([k,n])=>`<button class="b ghost sbgo" data-sb="oauth" data-k="${k}">Continuer avec ${n}</button>`).join(''):'')+
 (['done','checking'].includes(view)?'':`<div class="slinks">${view=='login'?link('forgot','Mot de passe oublié ?')+link('signup','Créer un compte'):link('login','Retour à la connexion')}</div>`)+
-(view=='login'||view=='signup'?`<hr><button class="b ghost sbgo" data-guest="1">Continuer sans compte</button><p class="slinks">${link('legacy','Ouvrir un ancien profil de cet appareil')}</p><p class="sub">En créant un compte, vous acceptez les <button class="lnk" data-lgv="cgu">conditions</button> et la <button class="lnk" data-lgv="privacy">politique de confidentialité</button>. Le portefeuille reste enregistré sur cet appareil.</p>`:'')+'</div>'}
+(view=='login'||view=='signup'?`<hr><button class="b ghost sbgo" data-guest="1">Continuer sans compte</button><p class="slinks">${link('legacy','Ouvrir un ancien profil de cet appareil')}</p><p class="sub">En créant un compte, vous acceptez les <button class="lnk" data-lgv="cgu">conditions</button> et la <button class="lnk" data-lgv="privacy">politique de confidentialité</button>. Le portefeuille reste enregistré sur cet appareil.</p>`:'')+'</div>';polish()}
+const CSS=document.createElement('style');CSS.textContent=`.sbx{padding-top:64px}.sbx.in{animation:sin .35s ease both}@keyframes sin{from{opacity:0;transform:translateY(8px)}}
+.sbx input{height:44px;transition:border-color .15s}.sbx input:hover{border-color:var(--mu)}.sbx input[aria-invalid=true]{border-color:var(--dn)}.sbx input[aria-invalid=false]{border-color:var(--up)}
+.sbx .sbgo{height:44px;border-radius:10px;transition:opacity .15s,background-color .15s}.sbx .sbgo:hover:not(:disabled){opacity:.86}
+.pw{position:relative}.pw input{padding-right:84px}.pw button{position:absolute;right:12px;top:50%;transform:translateY(-50%);text-decoration:none}.hint{display:block;min-height:18px;font-size:12px;color:var(--dn);margin-top:4px}
+@media(max-width:820px){.sbx{padding-top:32px}}@media(prefers-reduced-motion:reduce){.sbx.in{animation:none}}`;document.head.append(CSS);
+const RULES={sn:[x=>x.trim().length>=2,'Au moins 2 caractères.'],se:[x=>/^\S+@\S+\.\S+$/.test(x.trim()),'Adresse e-mail incomplète.'],sp:[x=>x.length>=8,'8 caractères minimum.']};
+function check(i,show){const r=RULES[i.id];if(!r||(i.id=='sp'&&view=='login')||(i.id=='sn'&&view!='signup'))return;const ok=r[0](i.value),h=(i.closest('.pw')||i).nextElementSibling;
+if(ok)i.setAttribute('aria-invalid','false');else if(show)i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid');
+if(h?.classList.contains('hint'))h.textContent=!ok&&show?r[1]:''}
+function polish(){const box=$('.sbx');if(!box)return;if(shown!=view){box.classList.add('in');shown=view}
+const p=box.querySelector('#sp'),eye=box.querySelector('[data-sb="eye"]');if(p&&eye){const w=document.createElement('div');w.className='pw';p.before(w);w.append(p,eye);eye.textContent='Afficher';eye.setAttribute('aria-pressed','false')}
+box.querySelectorAll('input').forEach(i=>{const h=document.createElement('small');h.className='hint';h.id=i.id+'-h';h.setAttribute('aria-live','polite');(i.closest('.pw')||i).after(h);i.setAttribute('aria-describedby',h.id);
+i.oninput=()=>check(i,i.getAttribute('aria-invalid')=='true');i.onblur=()=>{if(i.value)check(i,true)}})}
 drawAuth=function(){if(legacy)return old();if(['checking','done','reset','linkError'].includes(view)&&!AUTH.mode)return paint();if(AUTH.mode=='signup'||AUTH.mode=='login'){view=AUTH.mode;AUTH.mode=''}paint()};
 function cooldown(){clearInterval(timer);wait=60;timer=setInterval(()=>{wait--;document.querySelectorAll('.sbx [data-sb^="resend"]').forEach(r=>{r.disabled=wait>0;r.querySelector('.cd')&&(r.querySelector('.cd').textContent=wait>0?' ('+wait+' s)':'')});if(wait<=0)clearInterval(timer)},1000)}
 /* Réinitialisation et suppression */
@@ -60,12 +73,12 @@ if(!e)e=(await sb.from('profiles').update({avatar_url:S.photo?path:null}).eq('id
 toast(e?'Photo non synchronisée : '+e.message:'Photo synchronisée',e?'err':'')}
 
 async function act(x,k){const v=id=>($('#'+id)?.value||'').trim();
-if(x=='eye'){const i=$('#sp');i.type=i.type=='password'?'text':'password';return}
+if(x=='eye'){const i=$('#sp'),b=$('[data-sb="eye"]'),hide=i.type=='text';i.type=hide?'password':'text';b.textContent=hide?'Afficher':'Masquer';b.setAttribute('aria-pressed',String(!hide));return}
 if(x=='legacy'){legacy=true;AUTH.mode='login';return old()}
 if(['login','signup','forgot'].includes(x)){view=x;msg='';pw='';return paint()}
 if(x=='oauth'){const{error}=await sb.auth.signInWithOAuth({provider:k,options:{redirectTo:back()}});if(error)fail(error);else sessionStorage.setItem('vt_oauth','1');return}
 if(x=='go'&&view=='done'){const{data,error}=await sb.auth.getUser();if(error)return fail(error);return enterUser(data.user)}
-mail=v('se')||mail;pw=$('#sp')?.value||'';const name=v('sn');msg='';
+mail=v('se')||mail;pw=$('#sp')?.value||'';const name=v('sn');nick=name||nick;msg='';
 if(view!='reset'&&!/^\S+@\S+\.\S+$/.test(mail))return fail({message:'adresse e-mail invalide'});
 if(x=='resend'||x=='resendReset'){if(wait>0)return;const r=x=='resend'?await sb.auth.resend({type:'signup',email:mail,options:{emailRedirectTo:SITE}}):await sb.auth.resetPasswordForEmail(mail,{redirectTo:SITE});
 if(r.error){if(limited(r.error))cooldown();return fail(r.error)}cooldown();msg='Demande envoyée.';return paint()}
@@ -77,7 +90,7 @@ if(r.data.session){await sb.auth.signOut({scope:'local'});return fail({message:'
 view='sent';pw='';note=r.data.user?.identities?.length===0?'Si cette adresse n’a pas encore de compte, un e-mail de confirmation a été envoyé. Sinon, connectez-vous ou réinitialisez votre mot de passe.':'Un e-mail de confirmation vous a été envoyé.';cooldown();return paint()}
 if(view=='forgot'){r=await sb.auth.resetPasswordForEmail(mail,{redirectTo:SITE});if(r.error)return fail(r.error);view='sentReset';pw='';cooldown();return paint()}
 if(view=='reset'){r=await sb.auth.updateUser({password:pw});if(r.error)return fail(r.error);sessionStorage.removeItem('vt_recovery');done='reset';view='done';pw='';return paint()}}
-let note='',done='signup',busy=false;
+let note='',done='signup',busy=false,nick='',shown='';
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-sb]');if(!b||busy)return;busy=true;try{await act(b.dataset.sb,b.dataset.k)}catch(x){fail(x)}busy=false});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.closest('.sbx')&&e.target.tagName=='INPUT')$('[data-sb="go"]').click()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-logout]')&&isSb()){e.stopPropagation();sb.auth.signOut({scope:'local'}).finally(()=>{try{localStorage.removeItem('vtcur');sessionStorage.clear()}catch(x){}location.hash='';location.reload()})}
